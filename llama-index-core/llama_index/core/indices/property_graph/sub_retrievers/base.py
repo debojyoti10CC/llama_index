@@ -54,7 +54,11 @@ class BasePGRetriever(BaseRetriever):
     ) -> List[NodeWithScore]:
         results = []
         for i, triplet in enumerate(triplets):
-            source_id = triplet[0].properties.get(TRIPLET_SOURCE_KEY, None)
+            # the relation records which chunk the fact came from; entities can
+            # be shared across chunks, so only fall back to the subject entity
+            source_id = triplet[1].properties.get(TRIPLET_SOURCE_KEY, None)
+            if source_id is None:
+                source_id = triplet[0].properties.get(TRIPLET_SOURCE_KEY, None)
             relationships = {}
             if source_id is not None:
                 relationships[NodeRelationship.SOURCE] = RelatedNodeInfo(
@@ -92,7 +96,7 @@ class BasePGRetriever(BaseRetriever):
 
         result_nodes: List[NodeWithScore] = []
         for node_with_score in retrieved_nodes:
-            mapped_node = og_node_map.get(node_with_score.node.ref_doc_id or "", None)
+            mapped_node = og_node_map.get(node_with_score.node.ref_doc_id or "")
 
             if mapped_node:
                 graph_content = graph_node_map.get(mapped_node.node_id, [])
